@@ -795,11 +795,11 @@ void SetIfSquare(const Square& from, const Square& to, T&... args) {
 }
 
 bool ChessBoard::ApplyMove(Move move) {
-  assert(our_pieces_.intersects(move.from().as_board()));
+  assert(our_pieces_.get(move.from()));
 #ifndef NDEBUG
   absl::Cleanup validate = [&] {
     if (!IsValid()) {
-      CERR << "Move " + move.ToString(true) +
+      CERR << "Move " + move.ToString() +
                   " resulted in invalid board: " + DebugString();
       assert(false);
     }
@@ -852,6 +852,11 @@ BitBoard ChessBoard::CheckersTo(const Square& ksq, const BitBoard &occupied) con
   return checkers & (our ? their_pieces_ : our_pieces_);
 }
 
+template BitBoard ChessBoard::CheckersTo<true>(const Square&,
+                                               const BitBoard&) const;
+template BitBoard ChessBoard::CheckersTo<false>(const Square&,
+                                                const BitBoard&) const;
+
 BitBoard ChessBoard::RecapturesTo(const Square &sq) const {
   BitBoard attackers = BitBoard(0);
   BitBoard occupied = our_pieces_ | their_pieces_;
@@ -892,6 +897,9 @@ bool ChessBoard::IsLegalMove(Move move) const {
   checkers.reset(move.to());
   return !checkers.as_int();
 }
+
+template bool ChessBoard::IsLegalMove<true>(Move) const;
+template bool ChessBoard::IsLegalMove<false>(Move) const;
 
 int ChessBoard::MakeChase(Square to) const {
   if (flipped_)
@@ -1239,9 +1247,9 @@ std::string BoardToFen(const ChessBoard& in_board) {
       }
     }
     if (empty) result += std::to_string(empty);
-    if (rank != kRank1) result += '/';
+    if (rank != kRank0) result += '/';
   }
-  result += black_to_move ? " b" : " w";
+  result += black_to_move ? " b - -" : " w - -";
   return result;
 }
 
